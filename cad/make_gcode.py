@@ -1,0 +1,131 @@
+"""G-code for the GEEKOM A5 desk mount (16 mm desk), for the Elegoo Neptune 4 Max.
+
+Run:  python cad/make_gcode.py                     -> cad/gcode/*.gcode (Polymaker PolyLite PLA)
+      python cad/make_gcode.py --filament elegoo   (for the Elegoo PLA instead)
+      python cad/make_gcode.py --knobs 2           (print both knobs, not just the missing one)
+
+Uses the same printer, filament and speed settings as SuperSorter (C:/Projects/SuperSorter/cad/
+make_gcode.py and slicer_presets.py): Elegoo's stock Neptune 4 Max profile with a bed probe before
+every print and the tuned PLA profiles (1.5 mm retraction, wipe, no z-hop).
+
+Everything prints on one plate: both frames, the tray and one knob (the knob from the first test
+print fits the new frames, its thread is unchanged). For the shortest print the parts get 3 walls
+and 15 % cubic infill, which is plenty for a 0.6 kg PC. Two files come out:
+  A5_mount_all_<time>.gcode        0.20 mm layers, the layer height the test print's threads used
+  A5_mount_all_FAST_<time>.gcode   0.28 mm layers, about an hour quicker; the threads are coarser
+Parts stay 25 mm in from the bed's edges and out of the front-right corner (x over 270 mm, y under
+150 mm), as on SuperSorter's plates.
+"""
+from __future__ import annotations
+
+import re
+import struct
+import subprocess
+import sys
+import types
+from pathlib import Path
+
+HERE = Path(__file__).parent
+SUPERSORTER = Path(r"C:\Projects\SuperSorter\cad")
+OUT = HERE / "gcode"
+
+# SuperSorter's make_gcode imports print_batches, which builds every SuperSorter part with
+# CadQuery. Only its settings are wanted here, so a stand-in module takes its place.
+sys.path.insert(0, str(SUPERSORTER))
+sys.modules["print_batches"] = types.SimpleNamespace(OUT=OUT, BATCHES=[], printed_before=lambda *a: False)
+import make_gcode as ss  # noqa: E402
+
+BED, MARGIN = 420.0, 25.0
+KEEP_OUT = (270.0, 0.0, 420.0, 150.0)   # x0, y0, x1, y1
+
+# (stl, x, y) = where the part's front-left corner goes on the bed
+PLATE = [("A5_tray.stl", 40, 40), ("A5_frame_right.stl", 40, 180), ("A5_frame_left.stl", 165, 180),
+         ("A5_knob_print_x2.stl", 205, 40)]
+SECOND_KNOB = ("A5_knob_print_x2.stl", 205, 90)
+SETTINGS = {**ss.PRINT, "perimeters": "3", "fill_density": "15%", "skirts": "0"}
+VARIANTS = [("", {}), ("_FAST", {"layer_height": "0.28"})]   # (name suffix, settings changed)
+
+
+def read_stl(path: Path) -> list[tuple]:
+    d = path.read_bytes()
+    n = struct.unpack("<I", d[80:84])[0]
+    return [struct.unpack("<12fH", d[84 + 50 * i:134 + 50 * i]) for i in range(n)]
+
+
+def place(src: Path, x: float, y: float, dst: Path) -> tuple[float, float, float, float]:
+    """Copy the STL with its footprint's front-left corner at (x, y), resting on z = 0."""
+    tris = read_stl(src)
+    xs = [t[k] for t in tris for k in (3, 6, 9)]
+    ys = [t[k] for t in tris for k in (4, 7, 10)]
+    zs = [t[k] for t in tris for k in (5, 8, 11)]
+    dx, dy, dz = x - min(xs), y - min(ys), -min(zs)
+    out = bytearray(b"\0" * 80 + struct.pack("<I", len(tris)))
+    for t in tris:
+        v = list(t)
+        for k in (3, 6, 9):
+            v[k] += dx
+            v[k + 1] += dy
+            v[k + 2] += dz
+        out += struct.pack("<12fH", *v)
+    dst.write_bytes(out)
+    return x, y, max(xs) + dx, max(ys) + dy
+
+
+def check_layout(boxes: list[tuple]) -> None:
+    for i, (x0, y0, x1, y1) in enumerate(boxes):
+        if x0 < MARGIN or y0 < MARGIN or x1 > BED - MARGIN or y1 > BED - MARGIN:
+            sys.exit(f"part {i} is within {MARGIN} mm of the bed edge: {x0, y0, x1, y1}")
+        kx0, ky0, kx1, ky1 = KEEP_OUT
+        if x1 > kx0 and x0 < kx1 and y1 > ky0 and y0 < ky1:
+            sys.exit(f"part {i} reaches into the front-right corner: {x0, y0, x1, y1}")
+        for j, (a0, b0, a1, b1) in enumerate(boxes[:i]):
+            if x0 < a1 + 8 and a0 < x1 + 8 and y0 < b1 + 8 and b0 < y1 + 8:
+                sys.exit(f"parts {j} and {i} are closer than 8 mm")
+
+
+def main() -> None:
+    spool = sys.argv[sys.argv.index("--filament") + 1] if "--filament" in sys.argv else ss.SPOOL
+    if spool not in ss.FILAMENTS:
+        sys.exit(f"--filament: one of {', '.join(ss.FILAMENTS)}")
+    knobs = int(sys.argv[sys.argv.index("--knobs") + 1]) if "--knobs" in sys.argv else 1
+    if knobs not in (1, 2):
+        sys.exit("--knobs: 1 or 2")
+    filament = ss.FILAMENTS[spool]
+    print(f"Filament: {spool}, nozzle {filament['temperature']} C, {knobs} knob(s)")
+    OUT.mkdir(exist_ok=True)
+    work = OUT / "work"
+    work.mkdir(exist_ok=True)
+    for old in OUT.glob("*.gcode"):
+        old.unlink()
+    parts = PLATE + [SECOND_KNOB] * (knobs - 1)
+    stls, boxes = [], []
+    for i, (stl, x, y) in enumerate(parts):
+        dst = work / f"{i}_{stl}"
+        boxes.append(place(HERE / stl, x, y, dst))
+        stls.append(str(dst))
+    check_layout(boxes)
+    for suffix, change in VARIANTS:
+        name = "A5_mount_all" + suffix + ("_2knobs" if knobs == 2 else "")
+        ini = work / f"{name}.ini"
+        ini.write_text("\n".join(f"{k} = {v}" for k, v in
+                                 {**ss.PRINTER, **filament, **SETTINGS, **change}.items()) + "\n")
+        tmp = work / f"{name}.gcode"
+        r = subprocess.run([str(ss.SLICER), "--load", str(ini), "--merge", "--dont-arrange", "--export-gcode",
+                            "--output", str(tmp), *stls], capture_output=True, text=True)
+        if r.returncode or not tmp.exists():
+            sys.exit(f"slicing {name} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
+        text = tmp.read_text(errors="ignore")
+        secs, grams = ss._seconds(text), ss._grams(text)
+        dest = OUT / f"{name}_{ss._hm(secs)}.gcode"
+        dest.write_text(text)
+        tmp.unlink()
+        problems = ss.check(dest)
+        print(f"{dest.name:44s} {grams:5.0f} g" + ("   PROBLEM: " + "; ".join(problems) if problems else ""))
+    print(f"parts at {[tuple(round(v) for v in b) for b in boxes]}")
+    for f in work.iterdir():
+        f.unlink()
+    work.rmdir()
+
+
+if __name__ == "__main__":
+    main()
