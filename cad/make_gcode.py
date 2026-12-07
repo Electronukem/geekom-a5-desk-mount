@@ -13,6 +13,8 @@ print fits the new frames, its thread is unchanged). For the shortest print the 
 and 15 % cubic infill, which is plenty for a 0.6 kg PC. Two files come out:
   A5_mount_all_<time>.gcode        0.20 mm layers, the layer height the test print's threads used
   A5_mount_all_FAST_<time>.gcode   0.28 mm layers, about an hour quicker; the threads are coarser
+The HDD sled (for a 3.5" drive, clips under the cage) is a print of its own, at 0.28 mm layers:
+  A5_hdd_sled_<time>.gcode
 Parts stay 25 mm in from the bed's edges and out of the front-right corner (x over 270 mm, y under
 150 mm), as on SuperSorter's plates.
 """
@@ -44,6 +46,9 @@ PLATE = [("A5_tray.stl", 40, 40), ("A5_frame_right.stl", 40, 180), ("A5_frame_le
 SECOND_KNOB = ("A5_knob_print_x2.stl", 205, 90)
 SETTINGS = {**ss.PRINT, "perimeters": "3", "fill_density": "15%", "skirts": "0"}
 VARIANTS = [("", {}), ("_FAST", {"layer_height": "0.28"})]   # (name suffix, settings changed)
+# The HDD sled has no threads, so it only gets the quick 0.28 mm layers.
+HDD_PLATE = [("A5_hdd_sled.stl", 60, 160)]
+HDD_VARIANTS = [("", {"layer_height": "0.28"})]
 
 
 def read_stl(path: Path) -> list[tuple]:
@@ -97,15 +102,24 @@ def main() -> None:
     work.mkdir(exist_ok=True)
     for old in OUT.glob("*.gcode"):
         old.unlink()
-    parts = PLATE + [SECOND_KNOB] * (knobs - 1)
+    jobs = [("A5_mount_all", PLATE + [SECOND_KNOB] * (knobs - 1), VARIANTS, "_2knobs" if knobs == 2 else ""),
+            ("A5_hdd_sled", HDD_PLATE, HDD_VARIANTS, "")]
+    for base, parts, variants, tag in jobs:
+        slice_plate(base, parts, variants, tag, filament, work)
+    for f in work.iterdir():
+        f.unlink()
+    work.rmdir()
+
+
+def slice_plate(base, parts, variants, tag, filament, work) -> None:
     stls, boxes = [], []
     for i, (stl, x, y) in enumerate(parts):
-        dst = work / f"{i}_{stl}"
+        dst = work / f"{base}_{i}_{stl}"
         boxes.append(place(HERE / stl, x, y, dst))
         stls.append(str(dst))
     check_layout(boxes)
-    for suffix, change in VARIANTS:
-        name = "A5_mount_all" + suffix + ("_2knobs" if knobs == 2 else "")
+    for suffix, change in variants:
+        name = base + suffix + tag
         ini = work / f"{name}.ini"
         ini.write_text("\n".join(f"{k} = {v}" for k, v in
                                  {**ss.PRINTER, **filament, **SETTINGS, **change}.items()) + "\n")
@@ -121,10 +135,7 @@ def main() -> None:
         tmp.unlink()
         problems = ss.check(dest)
         print(f"{dest.name:44s} {grams:5.0f} g" + ("   PROBLEM: " + "; ".join(problems) if problems else ""))
-    print(f"parts at {[tuple(round(v) for v in b) for b in boxes]}")
-    for f in work.iterdir():
-        f.unlink()
-    work.rmdir()
+    print(f"  parts at {[tuple(round(v) for v in b) for b in boxes]}")
 
 
 if __name__ == "__main__":

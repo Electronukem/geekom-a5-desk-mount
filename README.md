@@ -44,11 +44,26 @@ PLA softens at about 55 °C. Keep the PC's exhaust pointed out past the desk edg
 5. **Load the A5:** slide it in top up, back panel facing out, until it stops at the tall lip.
    ![Step 5](cad/pictures/08_step5_pc.png)
 
+## Add-on: 3.5" hard drive sled
+
+A second print hangs a 3.5" hard drive under the A5 cage. It was made for a Seagate BarraCuda 2 TB (ST2000DM008, 147 × 101.85 × 20.2 mm) with a Sabrent USB-to-SATA cable adapter. Older drives up to 26 mm thick also fit.
+
+![The HDD sled under the A5 cage](cad/pictures/09_hdd_overview.png)
+
+- **File:** `cad/A5_hdd_sled.stl`. Print it floor-down with no supports.
+- **G-code:** `cad/gcode/A5_hdd_sled_2h11m.gcode` for the Neptune 4 Max at 0.28 mm layers. It uses about 63 g of PLA.
+- **Fitting:** drop the drive into the sled with its SATA end toward the desk edge. Then push the sled straight up under the cage until its four clips click over the frames' bottom rails. To remove it, pull the clips outward and lower it.
+- **What holds the drive:** stops at both ends and the side walls. Once the sled is clipped on, the tray above stops the drive from lifting out. The honeycomb floor lets heat out.
+
+![How the sled goes on](cad/pictures/10_hdd_how.png)
+
+The clips sit between the tray's tab bumps, so the sled can't slide along the rails. With the sled fitted, everything hangs 117 mm below the desk.
+
 ## Other desk thicknesses
 
 The parts fit a 16 mm desktop only. The source model, `cad/A5_mount.sc`, is a SolidCraft design with a `desk_t` parameter. Change it, then re-export the frames.
 
 ## Scripts
 
-- `cad/pictures/render_assembly.py` renders the pictures from the meshes in `cad/pictures/meshes/`. It needs Python with `vtk`, `numpy` and `Pillow`.
-- `cad/make_gcode.py` slices the plate with PrusaSlicer. It reads its printer and filament settings from a separate local project, so it won't run as-is on another machine.
+- `cad/pictures/render_assembly.py` and `render_hdd.py` render the pictures from the meshes in `cad/pictures/meshes/`. They need Python with `vtk`, `numpy` and `Pillow`.
+- `cad/make_gcode.py` slices the mount plate and the HDD sled with PrusaSlicer. It reads its printer and filament settings from a separate local project, so it won't run as-is on another machine.
