@@ -3,6 +3,7 @@
 Run:  python cad/make_gcode.py                     -> cad/gcode/*.gcode (Polymaker PolyLite PLA)
       python cad/make_gcode.py --filament elegoo   (for the Elegoo PLA instead)
       python cad/make_gcode.py --filament sunlu    (SUNLU PLA+; its files are named ..._SUNLU_<time>)
+      python cad/make_gcode.py --filament pctg     (3D-Fuel Pro PCTG; ..._PCTG_<time>)
       python cad/make_gcode.py --knobs 2           (print both knobs, not just the missing one)
       python cad/make_gcode.py --only sled         (just one print: mount or sled)
 
@@ -15,7 +16,7 @@ print fits the new frames, its thread is unchanged). For the shortest print the 
 and 15 % cubic infill, which is plenty for a 0.6 kg PC. Two files come out:
   A5_mount_all_<time>.gcode        0.20 mm layers, the layer height the test print's threads used
   A5_mount_all_FAST_<time>.gcode   0.28 mm layers, about an hour quicker; the threads are coarser
-The HDD sled (for a 3.5" drive, clips under the cage) is a print of its own, at 0.28 mm layers:
+The HDD sled and its two hangers (for a 3.5" drive, hung under the cage) are a print of their own, at 0.28 mm layers:
   A5_hdd_sled_<time>.gcode
 Parts stay 25 mm in from the bed's edges and out of the front-right corner (x over 270 mm, y under
 150 mm), as on SuperSorter's plates.
@@ -49,7 +50,7 @@ SECOND_KNOB = ("A5_knob_print_x2.stl", 205, 90)
 SETTINGS = {**ss.PRINT, "perimeters": "3", "fill_density": "15%", "skirts": "0"}
 VARIANTS = [("", {}), ("_FAST", {"layer_height": "0.28"})]   # (name suffix, settings changed)
 # The HDD sled has no threads, so it only gets the quick 0.28 mm layers.
-HDD_PLATE = [("A5_hdd_sled.stl", 60, 160)]
+HDD_PLATE = [("A5_hdd_sled.stl", 40, 160), ("A5_hdd_hanger_right.stl", 215, 160), ("A5_hdd_hanger_left.stl", 215, 225)]
 HDD_VARIANTS = [("", {"layer_height": "0.28"})]
 
 # SuperSorter's two spools, plus SUNLU PLA+ (black). SUNLU rates its PLA+ at 205-215 °C up to
@@ -65,6 +66,19 @@ FILAMENTS = {
               "extrusion_multiplier": "0.98",
               "retract_length": "2", "retract_speed": "45", "deretract_speed": "35",
               "filament_max_volumetric_speed": "12", "max_volumetric_speed": "12"},
+    # 3D-Fuel Pro PCTG. 3D-Fuel: start from PETG, 260-270 °C (all-metal hotend; the Neptune 4 Max
+    # goes to 300 °C), bed 75-80 °C. Unlike PLA it wants little part-cooling fan (layers bond
+    # better) and no fan for the first layers; it melts slower, so 9 mm³/s. A short, gentle
+    # retraction: PETG-type filaments ooze but clog when pulled back hard. Slower first layer.
+    "pctg": {**ss.COMMON_FILAMENT, "filament_type": "PETG", "filament_density": "1.23",
+             "temperature": "260", "first_layer_temperature": "265",
+             "bed_temperature": "80", "first_layer_bed_temperature": "80",
+             "extrusion_multiplier": "0.95",
+             "min_fan_speed": "30", "max_fan_speed": "50", "bridge_fan_speed": "80",
+             "disable_fan_first_layers": "3", "fan_below_layer_time": "20", "slowdown_below_layer_time": "10",
+             "retract_length": "1.2", "retract_speed": "35", "deretract_speed": "30",
+             "first_layer_speed": "30",
+             "filament_max_volumetric_speed": "9", "max_volumetric_speed": "9"},
 }
 JOBS = ("mount", "sled")
 
@@ -148,7 +162,7 @@ def slice_plate(base, parts, variants, tag, filament, work) -> None:
                 old.unlink()
         ini = work / f"{name}.ini"
         ini.write_text("\n".join(f"{k} = {v}" for k, v in
-                                 {**ss.PRINTER, **filament, **SETTINGS, **change}.items()) + "\n")
+                                 {**ss.PRINTER, **SETTINGS, **filament, **change}.items()) + "\n")
         tmp = work / f"{name}.gcode"
         r = subprocess.run([str(ss.SLICER), "--load", str(ini), "--merge", "--dont-arrange", "--export-gcode",
                             "--output", str(tmp), *stls], capture_output=True, text=True)

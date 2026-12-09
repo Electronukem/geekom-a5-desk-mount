@@ -50,18 +50,33 @@ A second print hangs a 3.5" hard drive under the A5 cage. It was made for a Seag
 
 ![The HDD sled under the A5 cage](cad/pictures/09_hdd_overview.png)
 
-- **File:** `cad/A5_hdd_sled.stl`. Print it floor-down with no supports.
-- **G-code:** `cad/gcode/A5_hdd_sled_2h18m.gcode` for the Neptune 4 Max at 0.28 mm layers (Polymaker PLA, about 67 g). For SUNLU PLA+ use `A5_hdd_sled_SUNLU_2h19m.gcode` (210 °C).
-- **Fitting:** drop the drive into the sled with its SATA end toward the desk edge. Then push the sled straight up under the cage until its four clips click over the frames' bottom rails. To remove it, pull the clips outward and lower it.
-- **What holds the drive:** stops at both ends and the side walls. Once the sled is clipped on, the tray above stops the drive from lifting out. The honeycomb floor lets heat out.
+The sled hangs on two hangers, one on each frame, and none of the parts relies on a flexing clip:
+
+- **Hangers:** each one hooks over its frame's top bar, just under the desk. The lip's tip turns down behind the bar, and a ledge sits under the frame's bottom rail. Once the sled holds the hanger's foot, the hanger can't lift, swing out or slip off.
+- **Sled:** it locks onto both hangers' feet with a twist-lock slot. Two pins on each side drop into notches. To come off, the sled has to go up 4 mm, forward 10 mm and then down, so its own weight and a tug on the cable can't release it.
+
+**Files**
+- **STLs:** `cad/A5_hdd_sled.stl` (floor-down), plus `cad/A5_hdd_hanger_right.stl` and `cad/A5_hdd_hanger_left.stl` (lying flat). No supports needed.
+- **G-code:** sled and both hangers on one plate for the Neptune 4 Max at 0.28 mm layers:
+  - `cad/gcode/A5_hdd_sled_2h59m.gcode`: Polymaker PLA, about 90 g.
+  - `A5_hdd_sled_SUNLU_3h01m.gcode`: SUNLU PLA+, 210 °C.
+  - `A5_hdd_sled_PCTG_3h31m.gcode`: 3D-Fuel Pro PCTG, 260 °C nozzle, 80 °C bed.
+
+**Fitting**
+1. Hook each hanger over its frame's top bar from outside, between the two posts. Lower the lip onto the bar, then swing the foot in so the ledge goes under the bottom rail.
+2. Put the drive in the sled with its SATA end toward the desk edge. The stops at both ends and the side walls hold it.
+3. Hold the sled about 10 mm toward you and lift it so the hanger feet slide into its side slots.
+4. Push it 10 mm toward the back, then let it down. The pins drop into the notches.
+
+To remove the drive, reverse the steps: lift the sled 4 mm, pull it 10 mm forward and lower it.
 
 ![How the sled goes on](cad/pictures/10_hdd_how.png)
 
-The clips sit between the tray's tab bumps, so the sled can't slide along the rails. With the sled fitted, everything hangs 117 mm below the desk.
+![The lock: pins seated in the hanger's notches](cad/pictures/11_hdd_lock.png)
 
-Each clip grips its rail from both sides. A barb on top has a sloped face that guides it up past the rail and a flat underside the drive's weight can't push off. A ledge sits under the rail and keeps the sled from rocking. (The first version had the slope under the barb, and the drive's weight pushed it off the rail.) Push one side up first, then the other.
+![A hanger seen along the frame](cad/pictures/12_hdd_hook_end.png)
 
-![A clip seen along the rail](cad/pictures/12_hdd_clip_end.png)
+The earlier versions clipped straight onto the bottom rails with flexing clips, and the drive's weight pulled one off. With the sled fitted, everything hangs 117 mm below the desk.
 
 ## Other desk thicknesses
 
