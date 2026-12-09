@@ -2,7 +2,9 @@
 
 Run:  python cad/make_gcode.py                     -> cad/gcode/*.gcode (Polymaker PolyLite PLA)
       python cad/make_gcode.py --filament elegoo   (for the Elegoo PLA instead)
+      python cad/make_gcode.py --filament sunlu    (SUNLU PLA+; its files are named ..._SUNLU_<time>)
       python cad/make_gcode.py --knobs 2           (print both knobs, not just the missing one)
+      python cad/make_gcode.py --only sled         (just one print: mount or sled)
 
 Uses the same printer, filament and speed settings as SuperSorter (C:/Projects/SuperSorter/cad/
 make_gcode.py and slicer_presets.py): Elegoo's stock Neptune 4 Max profile with a bed probe before
@@ -50,6 +52,22 @@ VARIANTS = [("", {}), ("_FAST", {"layer_height": "0.28"})]   # (name suffix, set
 HDD_PLATE = [("A5_hdd_sled.stl", 60, 160)]
 HDD_VARIANTS = [("", {"layer_height": "0.28"})]
 
+# SuperSorter's two spools, plus SUNLU PLA+ (black). SUNLU rates its PLA+ at 205-215 °C up to
+# 100 mm/s and 215-245 °C above that, bed 50-60 °C. The first HDD sled at 220 °C, 15 mm³/s and
+# 1.5 mm retraction strung badly between its four clip towers (150 mm travels across open air).
+# Now: 210 °C (215 first layer) at 12 mm³/s, which keeps the walls near 75 mm/s, inside SUNLU's
+# low-temperature range, and a longer, quicker retraction. PLA+ is a little denser than plain PLA.
+FILAMENTS = {
+    **ss.FILAMENTS,
+    "sunlu": {**ss.COMMON_FILAMENT, "filament_density": "1.23",
+              "temperature": "210", "first_layer_temperature": "215",
+              "bed_temperature": "60", "first_layer_bed_temperature": "60",
+              "extrusion_multiplier": "0.98",
+              "retract_length": "2", "retract_speed": "45", "deretract_speed": "35",
+              "filament_max_volumetric_speed": "12", "max_volumetric_speed": "12"},
+}
+JOBS = ("mount", "sled")
+
 
 def read_stl(path: Path) -> list[tuple]:
     d = path.read_bytes()
@@ -90,22 +108,27 @@ def check_layout(boxes: list[tuple]) -> None:
 
 def main() -> None:
     spool = sys.argv[sys.argv.index("--filament") + 1] if "--filament" in sys.argv else ss.SPOOL
-    if spool not in ss.FILAMENTS:
-        sys.exit(f"--filament: one of {', '.join(ss.FILAMENTS)}")
+    if spool not in FILAMENTS:
+        sys.exit(f"--filament: one of {', '.join(FILAMENTS)}")
     knobs = int(sys.argv[sys.argv.index("--knobs") + 1]) if "--knobs" in sys.argv else 1
     if knobs not in (1, 2):
         sys.exit("--knobs: 1 or 2")
-    filament = ss.FILAMENTS[spool]
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
+    if only not in (None, *JOBS):
+        sys.exit(f"--only: one of {', '.join(JOBS)}")
+    filament = FILAMENTS[spool]
+    # The default spool's files keep their plain names; another spool's carry its name.
+    spool_tag = "" if spool == ss.SPOOL else f"_{spool.upper()}"
     print(f"Filament: {spool}, nozzle {filament['temperature']} C, {knobs} knob(s)")
     OUT.mkdir(exist_ok=True)
     work = OUT / "work"
     work.mkdir(exist_ok=True)
-    for old in OUT.glob("*.gcode"):
-        old.unlink()
-    jobs = [("A5_mount_all", PLATE + [SECOND_KNOB] * (knobs - 1), VARIANTS, "_2knobs" if knobs == 2 else ""),
-            ("A5_hdd_sled", HDD_PLATE, HDD_VARIANTS, "")]
-    for base, parts, variants, tag in jobs:
-        slice_plate(base, parts, variants, tag, filament, work)
+    jobs = {"mount": ("A5_mount_all", PLATE + [SECOND_KNOB] * (knobs - 1), VARIANTS,
+                      ("_2knobs" if knobs == 2 else "") + spool_tag),
+            "sled": ("A5_hdd_sled", HDD_PLATE, HDD_VARIANTS, spool_tag)}
+    for key, (base, parts, variants, tag) in jobs.items():
+        if only in (None, key):
+            slice_plate(base, parts, variants, tag, filament, work)
     for f in work.iterdir():
         f.unlink()
     work.rmdir()
@@ -120,6 +143,9 @@ def slice_plate(base, parts, variants, tag, filament, work) -> None:
     check_layout(boxes)
     for suffix, change in variants:
         name = base + suffix + tag
+        for old in OUT.glob(f"{name}_*.gcode"):          # this file's earlier slice, whatever its time
+            if re.fullmatch(rf"{re.escape(name)}_\d+h\d+m\.gcode", old.name):
+                old.unlink()
         ini = work / f"{name}.ini"
         ini.write_text("\n".join(f"{k} = {v}" for k, v in
                                  {**ss.PRINTER, **filament, **SETTINGS, **change}.items()) + "\n")

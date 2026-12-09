@@ -98,6 +98,18 @@ def hdd_clip():
     s.render(HERE / "11_hdd_clip.png", pos=(330, -200, -40), focal=(68, 40, -88), zoom=1.7)
 
 
+def hdd_clip_end():
+    """Looking along the rail: the clip grips it from above (barb) and below (ledge)."""
+    s = Scene()
+    s.add(FR, FRAME, opacity=0.35, see_through_edges=True)
+    s.add(SL, SLED)
+    s.label("Flat underside rests on the rail:\nthe drive's weight can't push it off", (69.0, 18, -71.85), "l")
+    s.label("Sloped top: pushes the clip\noutward as it slides up", (69.5, 18, -68.2), "r")
+    s.label("Ledge under the rail\nstops it rocking", (66.0, 18, -84.3), "l")
+    s.label("Frame rail (see-through)", (66.0, 18, -78), "r")
+    s.render(HERE / "12_hdd_clip_end.png", pos=(78, -300, -78), focal=(70, 18, -80), zoom=4.0, parallel=True, scale=22)
+
+
 if __name__ == "__main__":
-    for f in (hdd_overview, hdd_how, hdd_clip):
+    for f in (hdd_overview, hdd_how, hdd_clip, hdd_clip_end):
         f()

@@ -51,13 +51,17 @@ A second print hangs a 3.5" hard drive under the A5 cage. It was made for a Seag
 ![The HDD sled under the A5 cage](cad/pictures/09_hdd_overview.png)
 
 - **File:** `cad/A5_hdd_sled.stl`. Print it floor-down with no supports.
-- **G-code:** `cad/gcode/A5_hdd_sled_2h11m.gcode` for the Neptune 4 Max at 0.28 mm layers. It uses about 63 g of PLA.
+- **G-code:** `cad/gcode/A5_hdd_sled_2h18m.gcode` for the Neptune 4 Max at 0.28 mm layers (Polymaker PLA, about 67 g). For SUNLU PLA+ use `A5_hdd_sled_SUNLU_2h19m.gcode` (210 °C).
 - **Fitting:** drop the drive into the sled with its SATA end toward the desk edge. Then push the sled straight up under the cage until its four clips click over the frames' bottom rails. To remove it, pull the clips outward and lower it.
 - **What holds the drive:** stops at both ends and the side walls. Once the sled is clipped on, the tray above stops the drive from lifting out. The honeycomb floor lets heat out.
 
 ![How the sled goes on](cad/pictures/10_hdd_how.png)
 
 The clips sit between the tray's tab bumps, so the sled can't slide along the rails. With the sled fitted, everything hangs 117 mm below the desk.
+
+Each clip grips its rail from both sides. A barb on top has a sloped face that guides it up past the rail and a flat underside the drive's weight can't push off. A ledge sits under the rail and keeps the sled from rocking. (The first version had the slope under the barb, and the drive's weight pushed it off the rail.) Push one side up first, then the other.
+
+![A clip seen along the rail](cad/pictures/12_hdd_clip_end.png)
 
 ## Other desk thicknesses
 
