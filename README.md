@@ -62,6 +62,8 @@ The sled hangs on two hangers, one on each frame, and none of the parts relies o
   - `A5_hdd_sled_SUNLU_3h01m.gcode`: SUNLU PLA+, 210 °C.
   - `A5_hdd_sled_PCTG_3h31m.gcode`: 3D-Fuel Pro PCTG, 260 °C nozzle, 80 °C bed.
 
+![The plate partway through printing, drawn from the PCTG G-code](cad/pictures/13_hdd_printing.png)
+
 **Fitting**
 1. Hook each hanger over its frame's top bar from outside, between the two posts. Lower the lip onto the bar, then swing the foot in so the ledge goes under the bottom rail.
 2. Put the drive in the sled with its SATA end toward the desk edge. The stops at both ends and the side walls hold it.
@@ -84,5 +86,5 @@ The parts fit a 16 mm desktop only. The source model, `cad/A5_mount.sc`, is a So
 
 ## Scripts
 
-- `cad/pictures/render_assembly.py` and `render_hdd.py` render the pictures from the meshes in `cad/pictures/meshes/`. They need Python with `vtk`, `numpy` and `Pillow`.
+- `cad/pictures/render_assembly.py` and `render_hdd.py` render the pictures from the meshes in `cad/pictures/meshes/`. `render_printing.py` draws the HDD plate partway through printing from the PCTG G-code's toolpaths; give it a layer height to show a different moment. They need Python with `vtk`, `numpy` and `Pillow`.
 - `cad/make_gcode.py` slices the mount plate and the HDD sled with PrusaSlicer. It reads its printer and filament settings from a separate local project, so it won't run as-is on another machine.
